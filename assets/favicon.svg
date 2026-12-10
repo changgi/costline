@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Costline">
+<rect width="64" height="64" rx="13" fill="#22333f"/>
+<path d="M19 15h22M19 15v34" stroke="#dbe6e0" stroke-width="3" stroke-linecap="round"/>
+<path d="M27 24h18M27 32h18M27 40h12" stroke="#dbe6e0" stroke-width="2.6" stroke-linecap="round"/>
+<circle cx="48" cy="47" r="9" fill="#a03a2a"/>
+<path d="M44.6 47l2.4 2.6 4.4-5" stroke="#f2e6d3" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

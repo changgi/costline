@@ -1,0 +1,16 @@
+{
+  "name": "costline",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Costline — 공사·용역·제조 원가계산서를 여덟 신호로 검산하는 정적 도구 (KO/EN, 전송 0)",
+  "license": "MIT",
+  "scripts": {
+    "test": "vitest run --pool=forks",
+    "e2e": "python3 scripts/e2e_check.py",
+    "check": "python3 harness/check.py"
+  },
+  "devDependencies": {
+    "vitest": "^2.1.9"
+  }
+}

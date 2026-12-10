@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Costline — 이 원가계산서, 숫자가 맞나</title>
+<meta name="description" content="공사·용역·제조 원가계산서의 재료비·노무비·경비·일반관리비·이윤·부가세를 검산합니다. 일반관리비율 상한과 규모별 체감, 이윤 기준액에서 빠지는 재료비, 산업안전보건관리비 요율, 부가세 10%와 총액 일치를 행 번호로 짚습니다. 계산서는 브라우저를 떠나지 않습니다.">
+<link rel="canonical" href="https://changgi.github.io/costline/">
+<meta name="theme-color" content="#f4f1e9">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Costline">
+<meta property="og:title" content="이 원가계산서, 숫자가 맞나">
+<meta property="og:description" content="재료비·노무비·경비는 더해지고, 일반관리비와 이윤은 율을 곱해 붙습니다. 이윤 기준액에서 재료비가 빠진다는 것, 그 한 줄을 이 도구가 확인합니다. 계산서는 전송되지 않습니다.">
+<meta property="og:url" content="https://changgi.github.io/costline/">
+<meta property="og:image" content="https://changgi.github.io/costline/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Costline 화면 — 공사·용역·제조 원가계산서의 여덟 신호 검산">
+<meta property="og:locale" content="ko_KR">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Costline — 이 원가계산서, 숫자가 맞나">
+<meta name="twitter:description" content="일반관리비 상한, 재료비를 뺀 이윤 기준액, 안전관리비 요율, 부가세 10%. 여덟 신호로 원가계산서를 검산합니다.">
+<meta name="twitter:image" content="https://changgi.github.io/costline/og.png">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preload" href="assets/app.css" as="style">
+<link rel="stylesheet" href="assets/app.css">
+<script src="i18n.js" data-base="ko" data-slot=".topbar__inner" data-ink="dark" defer></script>
+<style>
+  :root {
+    --paper: #f4f1e9;
+    --paper-2: #e7e2d5;
+    --card: #fdfcf8;
+    --ink: #16181d;
+    --navy: #22333f;
+    --navy-2: #38505e;
+    --navy-soft: #dfe7ea;
+    --signal: #a03a2a;
+    --signal-soft: #f6e3dd;
+    --ok: #1d4d3e;
+    --ok-soft: #e2eee7;
+  }
+  body {
+    background-image:
+      radial-gradient(1000px 360px at 6% -8%, rgba(34, 51, 63, 0.12), transparent 70%),
+      radial-gradient(760px 320px at 96% 4%, rgba(160, 58, 42, 0.07), transparent 72%),
+      repeating-linear-gradient(0deg, rgba(22, 24, 29, 0.016) 0 1px, transparent 1px 4px);
+  }
+  :focus-visible { outline: 2px solid #a03a2a; outline-offset: 2px; }
+  a, button, input, select, textarea, summary, [role="button"] { touch-action: manipulation; }
+  html { overflow-x: clip; }
+  #roster .legend li[data-k="watch"] i { background: #38505e; }
+  #roster .legend li[data-k="tight"] i { background: #a03a2a; }
+  .specimen .mini th, .specimen .mini td { white-space: nowrap; overflow-wrap: normal; }
+  .sec__lede b, .hint b { white-space: nowrap; }
+  .specimen .mini th:nth-child(1), .specimen .mini td:nth-child(1) { width: 42%; }
+  .specimen .mini td:first-child { max-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .specimen .mini th:nth-child(2), .specimen .mini td:nth-child(2) { width: 26%; }
+  .specimen .mini th:nth-child(3), .specimen .mini td:nth-child(3) { width: 32%; }
+  .stackbar { display: flex; gap: 2px; height: 12px; margin: 4px 0 8px; border-radius: 3px; overflow: hidden; background: var(--rule-2); }
+  .stackbar i { display: block; height: 100%; }
+  .stackbar i[data-k="good"] { background: var(--navy); }
+  .stackbar i[data-k="fair"] { background: var(--navy-2); }
+  .stackbar i[data-k="bad"] { background: #97a6ae; }
+  .stackbar i[data-k="none"] { background: var(--signal); }
+  .stackkey { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0 0 10px; padding: 0; list-style: none; font-size: 12px; color: var(--faint); }
+  .stackkey li { display: flex; align-items: center; gap: 5px; }
+  .stackkey i { width: 9px; height: 9px; border-radius: 2px; display: inline-block; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  }
+  @media (max-width: 640px) {
+    .topbar__inner { gap: 6px 10px; flex-wrap: wrap; padding: 6px 0; }
+    .topnav { flex: 1 1 100%; order: 3; min-width: 0; flex-wrap: wrap; justify-content: flex-start; gap: 0 2px; }
+    .topnav a { padding: 0 7px; white-space: nowrap; min-height: 44px; display: inline-flex; align-items: center; }
+    .specimen .mini { font-size: 12.5px; }
+    .specimen .mini th, .specimen .mini td { white-space: normal; padding: 6px 4px; }
+    .toolbar__right { flex-wrap: wrap; width: 100%; margin-left: 0; }
+    .segmented { flex-wrap: wrap; border-radius: 16px; max-width: 100%; }
+    .specimen .mini th:nth-child(1), .specimen .mini td:nth-child(1) { width: 40%; }
+    .specimen .mini th:nth-child(2), .specimen .mini td:nth-child(2) { width: 30%; }
+    .specimen .mini th:nth-child(3), .specimen .mini td:nth-child(3) { width: 30%; }
+  }
+</style>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"Costline","alternateName":"이 원가계산서, 숫자가 맞나","url":"https://changgi.github.io/costline/","description":"공사·용역·제조 원가계산서의 재료비·노무비·경비·일반관리비·이윤·부가세를 검산하고 일반관리비율 상한·이윤 기준액·안전관리비 요율·총액 일치를 행 번호로 짚는 정적 도구. 계산서는 전송되지 않습니다.","applicationCategory":"BusinessApplication","operatingSystem":"Any","inLanguage":["ko","en"],"isAccessibleForFree":true,"license":"https://opensource.org/licenses/MIT","author":{"@type":"Person","name":"송창기","url":"https://changgi.archives.ai.kr/"}}
+</script>
+<script id="lang-boot">
+/* 언어를 첫 페인트 전에 정한다 — ?lang → localStorage → 시간대·브라우저 언어. */
+(function () {
+  try {
+    var p = new URLSearchParams(location.search).get('lang');
+    var s = null;
+    try { s = localStorage.getItem('i18n-lang'); } catch (e) {}
+    var l = (p === 'en' || p === 'ko') ? p : (s === 'en' || s === 'ko') ? s :
+      ((Intl.DateTimeFormat().resolvedOptions().timeZone === 'Asia/Seoul' ||
+        String(navigator.language || '').toLowerCase().indexOf('ko') === 0) ? 'ko' : 'en');
+    document.documentElement.lang = l;
+    document.documentElement.setAttribute('data-lang', l);
+    document.documentElement.setAttribute('data-i18n-source', (p === 'en' || p === 'ko') ? 'url' : (s ? 'stored' : 'auto'));
+  } catch (e) {}
+})();
+</script>
+</head>
+<body>
+
+<a class="skip" href="#input">계산서 넣기로 바로 가기</a>
+
+<header class="topbar">
+  <div class="wrap topbar__inner">
+    <a class="brand" href="./" aria-label="Costline 홈">
+      <span class="brand__mark" aria-hidden="true">CL</span>
+      <span class="brand__name"><b>Costline</b><span>공사·용역 원가계산서</span></span>
+    </a>
+    <nav class="topnav" aria-label="주요 섹션">
+      <a href="#input">계산서</a>
+      <a href="#scorecard">판정</a>
+      <a href="#roster">계산서별</a>
+      <a href="#fixes">할 일</a>
+      <a href="#report">보고서</a>
+      <a href="#method">기준</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+
+<section class="hero" aria-labelledby="hero-title">
+  <div class="wrap hero__grid">
+    <div>
+      <p class="eyebrow">One estimate, five lines that must add up</p>
+      <h1 id="hero-title">이 계산서,<br>숫자가 맞나</h1>
+      <p class="lede">원가계산서는 다섯 비목으로 서 있습니다. 재료비·노무비·경비를 더해 순원가를 만들고, 그 합계에 일반관리비율을 곱해 일반관리비를, 노무비·경비·일반관리비에 이윤율을 곱해 이윤을 붙이고, 마지막에 부가세 10%를 더합니다. 여기서 자주 틀리는 자리가 있습니다 — 일반관리비율은 공사 규모에 따라 8%에서 5%로 줄어드는데 작년 율을 그대로 쓰고, 이윤의 기준액에 재료비까지 넣고, 산업안전보건관리비를 빠뜨리고, 부가세를 공급가액이 아닌 총액에 곱합니다. 이 도구는 계산서를 그 다섯 줄과 상한에 견주어, 맞지 않는 자리를 행 번호로 먼저 짚습니다. 계약 전에, 또는 원가심사 자료를 만들기 전에 한 번 돌려 보세요. 계산서는 저장되지도 전송되지도 않습니다.</p>
+      <div class="cta-row">
+        <button class="btn" id="sample-bad" type="button">바로 검산하기</button>
+        <a class="btn ghost" href="#input">내 계산서 넣기</a>
+        <a class="btn ghost" href="#method">검산 기준</a>
+      </div>
+      <ul class="proof">
+        <li><b>12</b><span>표본 계산서</span></li>
+        <li><b>8</b><span>검산 신호</span></li>
+        <li><b>21</b><span>대장 항목</span></li>
+        <li><b>0</b><span>전송</span></li>
+      </ul>
+    </div>
+
+    <div class="specimen" aria-label="표본 원가계산서 검산 요약">
+      <div class="specimen__head">
+        <b>표본 · 가상 원가계산서 12건</b>
+        <span>12행 · 21열</span>
+      </div>
+      <div class="specimen__body">
+        <div class="specimen__best">
+          <span class="grade">B</span>
+          <span class="specimen__num">82.3</span>
+          <span class="specimen__unit">/ 100<br>지적 17건</span>
+        </div>
+        <div class="stackbar" role="img" aria-label="계산서별 판정 분포 — 정상 1 · 관리비와 이윤 4 · 식별 3 · 보험·총액·검토 4">
+          <i data-k="good" style="width:8.3%"></i>
+          <i data-k="fair" style="width:33.3%"></i>
+          <i data-k="bad" style="width:25%"></i>
+          <i data-k="none" style="width:33.3%"></i>
+        </div>
+        <ul class="stackkey">
+          <li><i style="background:#22333f"></i>정상</li>
+          <li><i style="background:#38505e"></i>관리비·이윤</li>
+          <li><i style="background:#97a6ae"></i>식별</li>
+          <li><i style="background:#a03a2a"></i>보험·총액·검토</li>
+        </ul>
+        <table class="mini">
+          <thead><tr><th>계산서</th><th>판정</th><th>맞지 않는 자리</th></tr></thead>
+          <tbody>
+            <tr><td>도서관 전기설비 보수공사</td><td>일반관리비율 초과</td><td>8% (한도 6.5%)</td></tr>
+            <tr><td>청사 외벽 도장공사</td><td>이윤 기준액 오류</td><td>재료비 포함</td></tr>
+            <tr><td>상하수도 관로 보수공사(재검토)</td><td>안전관리비 미계상</td><td>산업안전보건관리비 없음</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="specimen__foot"><span>한도 초과 <b>2</b></span><span>재료비를 이윤에 <b>1</b></span><span>안전비 미계상 <b>1</b></span></div>
+    </div>
+  </div>
+</section>
+
+<section id="input" class="sec" aria-labelledby="input-title">
+  <div class="wrap">
+    <div class="sec__head">
+      <p class="sec__num">01 — 계산서</p>
+      <h2 id="input-title">계산서 한 장에 한 줄이면 됩니다</h2>
+      <p class="sec__lede">머리글 한 줄과 계산서 한 장당 한 줄입니다. 쉼표와 탭을 모두 받고, 엑셀에서 복사한 요약표를 붙여넣어도 됩니다. 구분에는 공사(종합)·공사(전문)·용역(기타)·용역(행사)·용역(폐기물)·제조·구매처럼 적습니다. 구분의 괄호가 일반관리비율의 체감 구간과 업종 상한을 가릅니다. 일반관리비율과 이윤율은 % 없이 숫자로 적어도 되고, 금액은 원 단위 숫자나 “1억 5천만”처럼 적어도 됩니다. 순원가는 비워 두면 세 비목의 합으로 계산합니다. 날짜는 2026-11-01 형식이 가장 안전합니다. 계산서는 브라우저 안에서만 읽습니다.</p>
+    </div>
+
+    <div class="panel">
+      <div class="panel__head">
+        <h3>원가계산서 요약 대장</h3>
+        <span class="panel__note" id="input-status">—</span>
+      </div>
+      <div class="toolbar">
+        <label class="file"><input type="file" id="file-input" accept=".csv,.tsv,.txt,text/csv,text/plain"><span>대장 파일 고르기</span></label>
+        <button class="btn small ghost" id="sample-bad-2" type="button">표본 — 숫자가 어긋난 계산서</button>
+        <button class="btn small ghost" id="sample-clean" type="button">표본 — 맞게 선 계산서</button>
+        <div class="toolbar__right">
+          <button class="btn small" id="run-btn" type="button">검산하기</button>
+          <button class="btn small ghost" id="clear-btn" type="button">비우기</button>
+        </div>
+      </div>
+      <label class="visually-hidden" for="doc-text">원가계산서 요약 대장</label>
+      <textarea id="doc-text" cols="120" rows="14" spellcheck="false"></textarea>
+      <p class="hint" id="input-hint">머리글 예 — 계산서번호, 사업명, 발주기관, 구분, 단가기준일, 재료비, 노무비, 경비, 순원가, 일반관리비율, 일반관리비, 이윤율, 이윤, 산재보험료, 고용보험료, 산업안전보건관리비, 부가세, 총액, 검토자, 검토일, 비고. 열 이름이 조금 달라도 알아보고, 없는 열은 건너뜁니다.</p>
+    </div>
+  </div>
+</section>
+
+<section id="scorecard" class="sec sec--alt" aria-labelledby="score-title">
+  <div class="wrap">
+    <div class="sec__head">
+      <p class="sec__num">02 — 판정</p>
+      <h2 id="score-title">이 계산서는 그 다섯 줄을 지켰는가</h2>
+      <p class="sec__lede">여덟 신호는 각각 다른 자리를 봅니다. 계산서·식별은 번호와 사업명으로 이 계산서를 특정할 수 있는가, 원가 구성은 재료비·노무비·경비의 합이 순원가와 같은가, 일반관리비는 순원가에 율을 곱한 값이며 그 율이 규모별 상한 안인가, 이윤은 노무비·경비·일반관리비에 율을 곱한 값이며 상한 안인가, 보험료는 노무비에 산재·고용 요율을 곱해 계상했는가, 안전관리비는 대상액의 요율 이상인가, 부가세는 공급가액의 10%이고 총액이 그 합과 같은가, 검토·근거는 단가기준일과 검토자·검토일이 남았는가입니다. 각 신호는 그 신호에 걸린 행의 비율만큼 점수를 잃습니다.</p>
+    </div>
+
+    <div class="score-grid">
+      <div class="panel score-panel">
+        <div class="panel__head"><h3>계산서 점수</h3><span class="panel__note" id="score-note">—</span></div>
+        <div class="score-big">
+          <span class="grade grade--lg" id="grade">—</span>
+          <span class="score-num" id="score">—</span>
+          <span class="score-unit">/ 100</span>
+        </div>
+        <div class="gate" id="gate">—</div>
+        <ul class="counts">
+          <li><b id="c-high">0</b><span>높음</span></li>
+          <li><b id="c-med">0</b><span>보통</span></li>
+          <li><b id="c-low">0</b><span>낮음</span></li>
+        </ul>
+      </div>
+
+      <div class="panel">
+        <div class="panel__head"><h3>여덟 신호</h3><span class="panel__note" id="axes-note">—</span></div>
+        <div class="axes" id="axis-bars"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel__head">
+        <h3>발견한 것</h3>
+        <div class="segmented" role="group" aria-label="심각도 필터">
+          <button class="seg" data-sev="all" aria-pressed="true" type="button">전체</button>
+          <button class="seg" data-sev="high" aria-pressed="false" type="button">높음</button>
+          <button class="seg" data-sev="med" aria-pressed="false" type="button">보통</button>
+          <button class="seg" data-sev="low" aria-pressed="false" type="button">낮음</button>
+        </div>
+      </div>
+      <ul class="findings" id="findings" aria-live="polite"></ul>
+    </div>
+  </div>
+</section>
+
+<section id="roster" class="sec" aria-labelledby="roster-title">
+  <div class="wrap">
+    <div class="sec__head">
+      <p class="sec__num">03 — 계산서별</p>
+      <h2 id="roster-title">어느 계산서부터 다시 볼까</h2>
+      <p class="sec__lede">막대 하나가 계산서 한 장이고, 길이는 그 행에 식별·원가 구성·일반관리비·이윤·보험료·안전비·부가세·검토가 얼마나 붙었는지입니다. 점수가 낮은 행은 “아직 원가심사에 올릴 수 없는 계산서”입니다. 한도를 넘은 관리비·이윤과 재료비를 넣은 이윤부터 손대면, 금액이 달라지는 계산서와 서류만 고칠 계산서를 나눌 수 있습니다.</p>
+    </div>
+
+    <div class="panel">
+      <div class="panel__head"><h3>행별 완성도</h3><span class="panel__note" id="map-note">—</span></div>
+      <div class="sbar" id="row-chart" aria-live="polite"></div>
+      <ul class="legend">
+        <li data-k="ok"><i></i>90점 이상</li>
+        <li data-k="watch"><i></i>75–90점</li>
+        <li data-k="tight"><i></i>75점 미만</li>
+      </ul>
+      <ul class="vc-kpis">
+        <li><b id="k-rows">0</b><span>계산서</span></li>
+        <li><b id="k-overdue">—</b><span>한도 초과</span></li>
+        <li><b id="k-work">—</b><span>재료비를 이윤에</span></li>
+        <li><b id="k-path">—</b><span>안전비 미계상</span></li>
+      </ul>
+    </div>
+
+    <div class="panel">
+      <div class="panel__head">
+        <h3>계산서·관리비·이윤</h3>
+        <div class="toolbar__right">
+          <div class="segmented" role="group" aria-label="문제 유형 필터">
+            <button class="seg2" data-code="all" aria-pressed="true" type="button">전체</button>
+            <button class="seg2" data-code="identity" aria-pressed="false" type="button">계산서·식별</button>
+            <button class="seg2" data-code="overhead" aria-pressed="false" type="button">일반관리비</button>
+            <button class="seg2" data-code="profit" aria-pressed="false" type="button">이윤</button>
+            <button class="seg2" data-code="vat" aria-pressed="false" type="button">부가세·총액</button>
+            <button class="seg2" data-code="insurance" aria-pressed="false" type="button">보험·안전</button>
+          </div>
+          <span class="panel__note" id="ident-note">—</span>
+        </div>
+      </div>
+      <div class="table-scroll">
+        <table class="grid grid--tight" id="ident-table">
+          <thead><tr><th>계산서</th><th>일반관리비율</th><th>이윤 기준액</th><th>총액</th><th>판정</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p class="hint" id="ident-hint">—</p>
+    </div>
+  </div>
+</section>
+
+<section id="fixes" class="sec sec--alt" aria-labelledby="fixes-title">
+  <div class="wrap">
+    <div class="sec__head">
+      <p class="sec__num">04 — 할 일</p>
+      <h2 id="fixes-title">이번에 바꿀 세 가지</h2>
+      <p class="sec__lede">점수를 가장 많이 잃은 신호부터 정합니다. 일반관리비율이 구간을 넘은 계산서는 체감표(종합 50억·300억, 전문 5억·30억)로 율을 다시 잡고 금액을 고칩니다. 이윤 기준액에 재료비를 넣은 계산서는 노무비·경비·일반관리비로 다시 계산합니다. 산업안전보건관리비가 빠진 공사는 대상액 구간의 요율(2.15·1.86·1.72·1.67%)로 계상하고, 부가세는 공급가액의 10%로 다시 더합니다. 고친 뒤 같은 대장을 다시 넣어 점수와 지적 수가 어떻게 움직이는지 남기세요.</p>
+    </div>
+    <div class="fixes" id="fix-cards"></div>
+    <div class="panel">
+      <div class="panel__head"><h3>확인 목록</h3><span class="panel__note" id="fix-note">—</span></div>
+      <ol class="report" id="fix-list"></ol>
+    </div>
+  </div>
+</section>
+
+<section id="report" class="sec" aria-labelledby="report-title">
+  <div class="wrap">
+    <div class="sec__head">
+      <p class="sec__num">05 — 보고서</p>
+      <h2 id="report-title">숫자에 조건을 붙여</h2>
+      <p class="sec__lede">몇 장 가운데 몇 장인지, 어떤 상한과 요율로 보았는지를 함께 적습니다. 이 보고서는 예정가격의 적정성이나 작성자의 책임을 판정하지 않고, 원가심사에 올리기 전에 다시 볼 자리를 정리할 뿐입니다.</p>
+    </div>
+    <div class="panel">
+      <ol class="report" id="report-body"></ol>
+      <div class="toolbar">
+        <button class="btn small ghost" id="copy-report" type="button">문장 복사</button>
+        <button class="btn small ghost" id="export-md" type="button">Markdown 저장</button>
+        <button class="btn small ghost" id="export-txt" type="button">TXT 저장</button>
+        <button class="btn small ghost" id="export-json" type="button">JSON 저장</button>
+        <button class="btn small ghost" id="export-csv" type="button">CSV 저장</button>
+        <button class="btn small ghost" id="print-report" type="button">인쇄 · PDF</button>
+      </div>
+      <p class="hint" id="report-status" aria-live="polite"></p>
+    </div>
+  </div>
+</section>
+
+<section id="method" class="sec sec--alt" aria-labelledby="method-title">
+  <div class="wrap">
+    <div class="sec__head">
+      <p class="sec__num">06 — 기준</p>
+      <h2 id="method-title">무엇을 세고, 무엇은 세지 않는가</h2>
+    </div>
+
+    <div class="method">
+      <div class="mcard">
+        <span class="mnum">RULE 1</span>
+        <h3>원가는 다섯 비목으로 선다</h3>
+        <p>「지방자치단체를 당사자로 하는 계약에 관한 법률 시행규칙」 제6조는 원가계산에 의한 예정가격에 재료비·노무비·경비·일반관리비·이윤을 포함시키고, 일반관리비는 재료비·노무비·경비의 합계액에 일반관리비율을 곱한 금액, 이윤은 노무비·경비·일반관리비의 합계액에 이윤율을 곱한 금액이라고 정합니다. 재료비는 이윤의 기준액에서 빠집니다. 이 도구는 대장에 적힌 금액이 이 산식과 1원 이내로 맞는지, 아니면 재료비를 넣은 값과 맞는지를 함께 봅니다.</p>
+      </div>
+      <div class="mcard">
+        <span class="mnum">RULE 2</span>
+        <h3>일반관리비율은 규모와 업종이 가른다</h3>
+        <p>같은 규칙 제8조는 일반관리비율 상한을 공사 8%, 용역은 업종별 5~10%(폐기물 10·시설물관리 9·행사 8·장비유지 10·여행 5·기타 6), 제조·구매는 업종별 6~14%로 정합니다. 계약예규 「예정가격 작성기준」 제20조는 공사를 규모별로 체감합니다 — 종합공사 50억원 미만 8.0%·50억원 이상 300억원 미만 6.5%·300억원 이상 5.0%, 전문·전기·정보통신·소방 및 기타공사 5억원 미만 8.0%·5억원 이상 30억원 미만 6.5%·30억원 이상 5.0%입니다.</p>
+      </div>
+      <div class="mcard">
+        <span class="mnum">RULE 3</span>
+        <h3>이윤·안전관리비·부가세</h3>
+        <p>이윤율 상한은 공사 15%·제조·구매(수입물품 제외) 25%·수입물품 구매 10%·용역 10%입니다(같은 규칙 제8조②). 산업안전보건관리비는 대상액(재료비+노무비)에 따라 5억원 미만 2.15%·5억원 이상 50억원 미만 1.86%·50억원 이상 120억원 미만 1.72%·120억원 이상 1.67%를 계상합니다. 산재·고용보험료는 노무비에 요율을 곱하고, 부가세는 공급가액의 10%를 별도로 계상합니다(「부가가치세법」 제30조). 발주기관의 예규·고시가 다른 요율을 두면 그 값이 우선입니다.</p>
+      </div>
+    </div>
+
+    <div class="note">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#22333f" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>
+      <p>낮은 점수는 “이 계산서는 아직 원가심사에 올릴 수 없다”는 뜻입니다. 예정가격의 적정성이나 작성자의 책임에 대한 판단이 아니며, 감사·조사·원가심사를 대신하지 않습니다. 설계서·품셈·단가 근거가 다른 값을 두면 그 값이 우선입니다. 이 페이지는 감사나 인사 평가가 아닙니다.</p>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="foot-grid">
+      <div class="foot-brand">
+        <strong>Costline</strong>
+        <p>공사·용역·제조 원가계산서를 여덟 신호와 견주어, 일반관리비율 상한·이윤 기준액·보험료·안전관리비·부가세·총액의 어긋난 자리를 행 번호로 짚는 정적 페이지입니다. 계산서를 저장하거나 어디로 보내지 않습니다.</p>
+      </div>
+      <nav class="foot-links" aria-label="바닥글 링크">
+        <a href="https://github.com/changgi/costline">GitHub 저장소</a>
+        <a href="https://github.com/changgi/costline/blob/main/README.md">사용 안내</a>
+        <a href="https://github.com/changgi/costline/blob/main/LICENSE">MIT 라이선스</a>
+        <a href="#method">검산 기준</a>
+        <a href="https://changgi.archives.ai.kr/">만든 사람</a>
+      </nav>
+    </div>
+    <div class="foot-bottom">
+      <span>© 2026 송창기 · MIT License · 개인정보 처리 없음</span>
+      <span>버전 <code>v1.0.0</code> · 외부 CDN 0 · 정적 페이지</span>
+    </div>
+  </div>
+</footer>
+
+<noscript>
+  <p style="padding:16px;background:#e7e2d5;color:#22333f">이 도구는 브라우저에서 원가계산서를 검산합니다. JavaScript를 켜 주세요.</p>
+</noscript>
+
+<script type="module" src="assets/app.js?v=20261210c"></script>
+</body>
+</html>
